@@ -21,7 +21,7 @@ Instead of: *"Anomaly detected."*
 - **Ensemble ML** — combines IsolationForest (unsupervised anomaly detection) and Facebook Prophet (time-series forecasting) into a single calibrated 0–1 score
 - **5 simulated failure scenarios** — connection pool exhaustion, memory leak, traffic spike, latency degradation, disk fill
 - **Real-time dashboard** — WebSocket-powered dark ops interface with live countdowns, severity-coded prediction cards, and automatic reconnect
-- **Zero external dependencies to run** — SQLite backend, synthetic data generator, single `uvicorn` command
+- **No external services needed** — SQLite storage, built-in synthetic data generator, started with a single `uvicorn` command
 
 ---
 
@@ -38,7 +38,7 @@ Instead of: *"Anomaly detected."*
 ```
 
 ### Phase 1 — Data Pipeline (`data_pipeline/`)
-Simulates realistic infrastructure metrics using statistical patterns (exponential saturation for connection exhaustion, sawtooth for memory leaks, Poisson spikes for traffic). Stores time-series data in SQLite via an abstract `TimeSeriesStore` interface (InfluxDB-ready).
+Simulates realistic infrastructure metrics using statistical patterns (exponential saturation for connection exhaustion, sawtooth for memory leaks, Poisson spikes for traffic). Stores time-series data in SQLite via an abstract `TimeSeriesStore` interface, so another time-series database could be plugged in later.
 
 ### Phase 2 — ML Engine (`ml_engine/`)
 Trains two complementary models per metric on historical data:
@@ -67,12 +67,10 @@ FastAPI server with WebSocket broadcast. The demo engine replays 8 hours of simu
 | ML Anomaly Detection | scikit-learn IsolationForest | 1.6.0 |
 | Feature Engineering | pandas + numpy | 2.2.3 / 2.2.0 |
 | Data Validation | Pydantic v2 | 2.10.3 |
-| Storage (default) | SQLite (aiosqlite) | built-in |
-| Storage (optional) | InfluxDB | 1.47 client |
+| Storage | SQLite (Python `sqlite3`) | built-in |
 | Model Serialization | joblib | 1.4.2 |
-| Async I/O | asyncio + aiofiles | stdlib |
+| Async I/O | asyncio | stdlib |
 | Frontend | Vanilla HTML/JS/CSS | — |
-| Testing | pytest + pytest-asyncio | 8.3 / 0.24 |
 
 ---
 
@@ -80,14 +78,19 @@ FastAPI server with WebSocket broadcast. The demo engine replays 8 hours of simu
 
 ### Prerequisites
 
-- Python 3.11+
+- Python 3.11 or 3.12 (recommended – Prophet may not have ready packages for newer versions)
 - pip
 
 ### Install
 
 ```bash
-git clone https://github.com/your-username/ai-predictive-monitor.git
+git clone https://github.com/radovanovica77/ai-predictive-monitor.git
 cd ai-predictive-monitor
+
+python -m venv .venv
+.venv\Scripts\Activate.ps1        # Windows PowerShell
+# source .venv/bin/activate        # macOS / Linux
+
 pip install -r requirements.txt
 ```
 
